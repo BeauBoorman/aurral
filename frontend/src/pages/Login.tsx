@@ -6,6 +6,7 @@ import { useSiteLogo } from "../hooks/useSiteLogo";
 import { getAppBasePath } from "../utils/basePath.ts";
 import { DotLoader } from "../components/DotLoader";
 import { rememberShareImport } from "../utils/shareLink.ts";
+import { onThisComputer } from "../utils/desktop.ts";
 import { activeServer, forgetActiveServer, HOSTED, hostOf } from "../utils/server.ts";
 import { consumeHostedLoginNotice } from "../hosted/connectAuth.ts";
 import { asApiError, setStoredAuth } from "../utils/api/core.ts";
@@ -37,9 +38,10 @@ const Login = () => {
   const googleEnabled = !HOSTED && !!bootstrap?.googleLoginEnabled;
   const hasSsoOption = oidcEnabled || googleEnabled;
   const localFormVisible = !hasSsoOption || showLocalForm;
-  const title = activeServer
-    ? `Sign in to ${activeServer.name || hostOf(activeServer.address)}`
-    : "Sign in";
+  const title =
+    activeServer && !onThisComputer
+      ? `Sign in to ${activeServer.name || hostOf(activeServer.address)}`
+      : "Sign in";
 
   const handleCodeSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -262,7 +264,13 @@ const Login = () => {
             >
               {usingCode ? "Use a password" : "Use a code from Settings"}
             </button>
-            <button type="button" className="login-local-toggle" onClick={forgetActiveServer}>
+            <button
+              type="button"
+              className="login-local-toggle"
+              onClick={
+                onThisComputer ? () => window.location.assign("/connect") : forgetActiveServer
+              }
+            >
               Use another server
             </button>
           </div>

@@ -19,6 +19,8 @@ import {
   STEPS,
 } from "./onboardingUtils.tsx";
 import { getApiErrorMessage } from "../utils/api/errors.ts";
+import { desktop, onThisComputer } from "../utils/desktop.ts";
+import { forgetActiveServer } from "../utils/server.ts";
 
 import { ChevronRight, ChevronLeft } from "../components/icons";
 
@@ -110,12 +112,18 @@ function Onboarding() {
 
   const handleNext = () => {
     setError("");
+    if (desktop && onThisComputer && !downloadFolderPath) {
+      void desktop
+        .invoke("app:info")
+        .then(({ libraryDir }) => setDownloadFolderPath((current) => current || libraryDir));
+    }
     if (step < STEPS.length - 1) setStep(step + 1);
   };
 
   const handleBack = () => {
     setError("");
-    if (step > 0) setStep(step - 1);
+    if (step > 0) return setStep(step - 1);
+    if (desktop && onThisComputer) void desktop.invoke("server:stop").then(forgetActiveServer);
   };
 
   const handleFinish = async () => {
@@ -201,7 +209,7 @@ function Onboarding() {
                     aria-hidden="true"
                   />
                   <OnboardingStepHeader
-                    title="Welcome to Aurral"
+                    title={onThisComputer ? "Create your account" : "Welcome to Aurral"}
                     titleClassName="onboarding-title--hero"
                   />
                   <div className="onboarding-fields">
@@ -253,17 +261,25 @@ function Onboarding() {
                         </p>
                       ) : null}
                     </div>
-                    <div className="onboarding-toggle-row">
-                      <span>Auto-login on local network</span>
-                      <PillToggle
-                        checked={localNetworkBypass}
-                        onChange={(e) => setLocalNetworkBypass(e.target.checked)}
-                        aria-label="Auto-login on local network"
-                      />
-                    </div>
-                    <OnboardingHint>
-                      Skip sign-in on your local network. Change this in Settings → Users.
-                    </OnboardingHint>
+                    {onThisComputer ? (
+                      <OnboardingHint>
+                        Your phone and Subsonic apps sign in with this when they connect.
+                      </OnboardingHint>
+                    ) : (
+                      <>
+                        <div className="onboarding-toggle-row">
+                          <span>Auto-login on local network</span>
+                          <PillToggle
+                            checked={localNetworkBypass}
+                            onChange={(e) => setLocalNetworkBypass(e.target.checked)}
+                            aria-label="Auto-login on local network"
+                          />
+                        </div>
+                        <OnboardingHint>
+                          Skip sign-in on your local network. Change this in Settings → Users.
+                        </OnboardingHint>
+                      </>
+                    )}
                   </div>
                 </OnboardingStep>
               )}
@@ -305,6 +321,7 @@ function Onboarding() {
                       <DownloadFolderField
                         id="onboarding-download-folder"
                         value={downloadFolderPath}
+                        suggestFolder={!onThisComputer}
                         onChange={setDownloadFolderPath}
                       />
                     </div>
@@ -324,7 +341,7 @@ function Onboarding() {
           </div>
 
           <div className="onboarding-actions">
-            {step > 0 && (
+            {(step > 0 || onThisComputer) && (
               <button type="button" onClick={handleBack} className="btn btn-secondary">
                 <ChevronLeft className="artist-icon-xs" />
                 Back

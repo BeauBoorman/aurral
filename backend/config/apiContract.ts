@@ -1,3 +1,5 @@
+import { DESKTOP_API_FEATURE } from "../../lib/desktop.ts";
+
 export const API_CONTRACT: { version: number; features: string[] } = {
   version: 2,
   features: [
@@ -18,5 +20,6 @@ export const API_CONTRACT: { version: number; features: string[] } = {
     "pairing",
     "oidcAppRedirect",
     "streamFlac",
+    DESKTOP_API_FEATURE,
   ],
 };
